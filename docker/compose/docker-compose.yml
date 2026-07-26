@@ -1,0 +1,15 @@
+version: "3.9"
+
+name: platform
+
+networks:
+  platform:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  rabbitmq_data:
+  minio_data:
+  grafana_data:
+  prometheus_data:
