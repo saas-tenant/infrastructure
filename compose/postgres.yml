@@ -18,10 +18,11 @@ services:
       - "5432:5432"
 
     volumes:
-      - ${ROOT_DIR}/data/postgres:/var/lib/postgresql/data
-      - ${ROOT_DIR}/configs/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-      - ${ROOT_DIR}/configs/postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
-      - ${ROOT_DIR}/configs/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      - postgres_data:/var/lib/postgresql/data
+      - ./configs/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./configs/postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      - ./configs/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+
 
     command: >
       postgres
