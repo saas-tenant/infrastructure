@@ -1,4 +1,9 @@
-COMPOSE=docker compose -f docker/compose/docker-compose.yml
+
+ROOT := $(CURDIR)
+
+COMPOSE=docker compose \
+	--env-file $(ROOT)/.env \
+	-f $(ROOT)/compose/compose.yml
 
 up:
 	$(COMPOSE) up -d
