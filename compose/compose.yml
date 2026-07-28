@@ -1,9 +1,0 @@
-include:
-  - postgres.yml
-  - redis.yml
-  - rabbitmq.yml
-  - minio.yml
-  - monitoring.yml
-  - traefik.yml
-
-name: saas-platform

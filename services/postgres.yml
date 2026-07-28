@@ -19,15 +19,15 @@ services:
 
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./configs/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-      - ./configs/postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
-      - ./configs/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
+      -  ${ROOT_DIR}/configs/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      -  ${ROOT_DIR}/configs/postgres/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      -  ${ROOT_DIR}/configs/postgres/pg_hba.conf:/etc/postgresql/pg_hba.conf:ro
 
 
-    command: >
-      postgres
-      -c config_file=/etc/postgresql/postgresql.conf
-      -c hba_file=/etc/postgresql/pg_hba.conf
+    # command: >
+    #   postgres
+    #   -c config_file=/etc/postgresql/postgresql.conf
+    #   -c hba_file=/etc/postgresql/pg_hba.conf
 
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]

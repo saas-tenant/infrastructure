@@ -1,0 +1,9 @@
+include:
+  - services/postgres.yml
+  - services/redis.yml
+  - services/rabbitmq.yml
+  - services/minio.yml
+  - services/monitoring.yml
+  - services/traefik.yml
+
+name: saas-platform
