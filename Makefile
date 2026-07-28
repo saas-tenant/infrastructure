@@ -23,3 +23,12 @@ ps:
 
 config:
 	$(COMPOSE) config
+
+redis-cli:
+	$(COMPOSE) exec redis redis-cli -a $$REDIS_PASSWORD
+
+redis-logs:
+	$(COMPOSE) logs -f redis
+
+redis-shell:
+	$(COMPOSE) exec redis sh
