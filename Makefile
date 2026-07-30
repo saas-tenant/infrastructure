@@ -32,3 +32,9 @@ redis-logs:
 
 redis-shell:
 	$(COMPOSE) exec redis sh
+
+rabbitmq-logs:
+	$(COMPOSE) logs -f rabbitmq
+
+rabbitmq-shell:
+	$(COMPOSE) exec rabbitmq sh
