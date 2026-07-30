@@ -12,11 +12,18 @@ services:
 
     ports:
       - "5672:5672"
-      - "15672:15672"
+      # - "15672:15672"
+
+    labels:
+        - "traefik.enable=true"
+        - "traefik.http.routers.rabbitmq.rule=Host(`rabbitmq.localhost`)"
+        - "traefik.http.routers.rabbitmq.entrypoints=web"
+        - "--providers.docker.network=saas-platform"
+        - "traefik.http.services.rabbitmq.loadbalancer.server.port=15672"
 
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
-      - ./configs/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ${ROOT_DIR}/configs/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
 
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "check_running"]
@@ -25,10 +32,11 @@ services:
       retries: 5
 
     networks:
-      - platform
+      - saas-platform
 
 volumes:
   rabbitmq_data:
 
 networks:
-  platform:
+  saas-platform:
+    name: saas-platform

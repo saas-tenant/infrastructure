@@ -19,6 +19,17 @@ services:
     volumes:
       - minio_data:/data
 
+    labels:
+      - "traefik.enable=true"
+      # MinIO Web Console UI
+      - "traefik.http.routers.minio-console.rule=Host(`minio.localhost`)"
+      - "traefik.http.routers.minio-console.entrypoints=web"
+      - "traefik.http.services.minio-console.loadbalancer.server.port=9001"
+      # MinIO S3 API Endpoint
+      - "traefik.http.routers.minio-api.rule=Host(`s3.localhost`)"
+      - "traefik.http.routers.minio-api.entrypoints=web"
+      - "traefik.http.services.minio-api.loadbalancer.server.port=9000"
+
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
       interval: 15s
@@ -26,10 +37,11 @@ services:
       retries: 5
 
     networks:
-      - platform
+      - saas-platform
 
 volumes:
   minio_data:
 
 networks:
-  platform:
+  saas-platform:
+    name: saas-platform

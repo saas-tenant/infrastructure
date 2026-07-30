@@ -1,0 +1,33 @@
+global:
+  scrape_interval: 15s     # How frequently to scrape targets by default
+  evaluation_interval: 15s # How frequently to evaluate rules
+  scrape_timeout: 10s
+
+# Load rules once and periodically evaluate them according to the global 'evaluation_interval'
+rule_files:
+  # - "first_rules.yml"
+  # - "second_rules.yml"
+
+# A scrape configuration containing exactly one endpoint to scrape:
+scrape_configs:
+  # 1. Prometheus self-monitoring
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  # 2. Traefik Metrics (Requires Traefik metrics enabled on port 8080 or dedicated entrypoint)
+  - job_name: "traefik"
+    static_configs:
+      - targets: ["saas-traefik:8080"]
+
+  # 3. RabbitMQ Metrics (RabbitMQ 3.8+ includes native Prometheus plugin on port 15692)
+  - job_name: "rabbitmq"
+    metrics_path: "/metrics"
+    static_configs:
+      - targets: ["saas-rabbitmq:15692"]
+
+  # 4. MinIO Metrics (Native Prometheus endpoint)
+  - job_name: "minio"
+    metrics_path: "/minio/v2/metrics/cluster"
+    static_configs:
+      - targets: ["saas-minio:9000"]
