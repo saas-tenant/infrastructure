@@ -38,3 +38,9 @@ rabbitmq-logs:
 
 rabbitmq-shell:
 	$(COMPOSE) exec rabbitmq sh
+	
+minio-logs:
+	$(COMPOSE) logs -f minio
+
+minio-shell:
+	$(COMPOSE) exec minio sh
