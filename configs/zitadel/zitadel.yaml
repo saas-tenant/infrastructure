@@ -1,0 +1,16 @@
+# zitadel.yaml
+Port: 8080
+ExternalPort: 8080
+ExternalDomain: zitadel.localhost
+ExternalSecure: false # Set to true if using HTTPS in front of Traefik
+
+Database:
+  postgres:
+    Host: postgres
+    Port: 5432
+    User:
+      Username: ${POSTGRES_USER}
+      Password: ${POSTGRES_PASSWORD}
+    Database: ${POSTGRES_DB}
+    SSL:
+      Mode: disable

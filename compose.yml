@@ -5,6 +5,6 @@ include:
   - services/minio.yml
   - services/monitoring.yml
   - services/traefik.yml
-  - services/auth.yml
+  - services/zitadel.yml
 
 name: saas-platform
