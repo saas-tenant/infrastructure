@@ -1,10 +1,10 @@
 include:
   - services/postgres.yml
+  - services/zitadel.yml
   - services/redis.yml
   - services/rabbitmq.yml
   - services/minio.yml
   - services/monitoring.yml
   - services/traefik.yml
-  - services/zitadel.yml
 
 name: saas-platform

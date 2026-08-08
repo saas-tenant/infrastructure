@@ -1,0 +1,350 @@
+name: saas-platform
+services:
+  grafana:
+    container_name: saas-grafana
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_SECURITY_ADMIN_USER: admin
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    image: grafana/grafana:latest
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.grafana.entrypoints: web
+      traefik.http.routers.grafana.rule: Host(`grafana.localhost`)
+      traefik.http.services.grafana.loadbalancer.server.port: "3000"
+    networks:
+      saas-platform: null
+    restart: unless-stopped
+    volumes:
+      - type: volume
+        source: grafana_data
+        target: /var/lib/grafana
+        volume: {}
+  minio:
+    command:
+      - server
+      - /data
+      - --console-address
+      - :9001
+    container_name: minio
+    environment:
+      MINIO_ROOT_PASSWORD: minio123
+      MINIO_ROOT_USER: minio
+    healthcheck:
+      test:
+        - CMD
+        - curl
+        - -f
+        - http://localhost:9000/minio/health/live
+      timeout: 10s
+      interval: 15s
+      retries: 5
+    image: minio/minio:latest
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.minio-api.entrypoints: web
+      traefik.http.routers.minio-api.rule: Host(`s3.localhost`)
+      traefik.http.routers.minio-console.entrypoints: web
+      traefik.http.routers.minio-console.rule: Host(`minio.localhost`)
+      traefik.http.services.minio-api.loadbalancer.server.port: "9000"
+      traefik.http.services.minio-console.loadbalancer.server.port: "9001"
+    networks:
+      saas-platform: null
+    ports:
+      - mode: ingress
+        target: 9000
+        published: "9000"
+        protocol: tcp
+      - mode: ingress
+        target: 9001
+        published: "9001"
+        protocol: tcp
+    restart: unless-stopped
+    volumes:
+      - type: volume
+        source: minio_data
+        target: /data
+        volume: {}
+  postgres:
+    command:
+      - postgres
+      - -c
+      - hba_file=/etc/postgresql/pg_hba.conf
+      - -c
+      - config_file=/etc/postgresql/postgresql.conf
+    container_name: postgres
+    environment:
+      AUTH_ADMIN_PASSWORD: auth_admin
+      AUTH_ADMIN_USER: auth_admin
+      POSTGRES_DB: platform
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: postgres
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U postgres
+      timeout: 5s
+      interval: 10s
+      retries: 5
+    image: postgres:17
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.pgadmin.entrypoints: web
+      traefik.http.routers.pgadmin.rule: Host(`pgadmin.localhost`)
+      traefik.http.services.pgadmin.loadbalancer.server.port: "80"
+    networks:
+      saas-platform: null
+    ports:
+      - mode: ingress
+        target: 5432
+        published: "5432"
+        protocol: tcp
+    restart: unless-stopped
+    volumes:
+      - type: volume
+        source: postgres_data
+        target: /var/lib/postgresql/data
+        volume: {}
+      - type: bind
+        source: /home/majid/Workspace/saas_platform/infrastructure/configs/postgres/init.sql
+        target: /docker-entrypoint-initdb.d/init.sql
+        read_only: true
+        bind: {}
+      - type: bind
+        source: /home/majid/Workspace/saas_platform/infrastructure/configs/postgres/postgresql.conf
+        target: /etc/postgresql/postgresql.conf
+        read_only: true
+        bind: {}
+      - type: bind
+        source: /home/majid/Workspace/saas_platform/infrastructure/configs/postgres/pg_hba.conf
+        target: /etc/postgresql/pg_hba.conf
+        read_only: true
+        bind: {}
+  prometheus:
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.console.libraries=/usr/share/prometheus/console_libraries
+      - --web.console.templates=/usr/share/prometheus/consoles
+    container_name: saas-prometheus
+    image: prom/prometheus:latest
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.prometheus.entrypoints: web
+      traefik.http.routers.prometheus.rule: Host(`prometheus.localhost`)
+      traefik.http.services.prometheus.loadbalancer.server.port: "9090"
+    networks:
+      saas-platform: null
+    restart: unless-stopped
+    volumes:
+      - type: bind
+        source: /home/majid/Workspace/saas_platform/infrastructure/configs/prometheus/prometheus.yml
+        target: /etc/prometheus/prometheus.yml
+        read_only: true
+        bind: {}
+      - type: volume
+        source: prometheus_data
+        target: /prometheus
+        volume: {}
+  rabbitmq:
+    container_name: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_PASS: admin
+      RABBITMQ_DEFAULT_USER: admin
+    healthcheck:
+      test:
+        - CMD
+        - rabbitmq-diagnostics
+        - check_running
+      timeout: 10s
+      interval: 15s
+      retries: 5
+    image: rabbitmq:4-management
+    labels:
+      --providers.docker.network: saas-platform
+      traefik.enable: "true"
+      traefik.http.routers.rabbitmq.entrypoints: web
+      traefik.http.routers.rabbitmq.rule: Host(`rabbitmq.localhost`)
+      traefik.http.services.rabbitmq.loadbalancer.server.port: "15672"
+    networks:
+      saas-platform: null
+    ports:
+      - mode: ingress
+        target: 5672
+        published: "5672"
+        protocol: tcp
+    restart: unless-stopped
+    volumes:
+      - type: volume
+        source: rabbitmq_data
+        target: /var/lib/rabbitmq
+        volume: {}
+      - type: bind
+        source: /home/majid/Workspace/saas_platform/infrastructure/configs/rabbitmq/rabbitmq.conf
+        target: /etc/rabbitmq/rabbitmq.conf
+        read_only: true
+        bind: {}
+  redis:
+    command:
+      - redis-server
+      - /usr/local/etc/redis/redis.conf
+      - --requirepass
+      - redis
+    container_name: redis
+    healthcheck:
+      test:
+        - CMD
+        - redis-cli
+        - -a
+        - redis
+        - ping
+      timeout: 5s
+      interval: 10s
+      retries: 5
+    image: redis:8-alpine
+    networks:
+      saas-platform: null
+    ports:
+      - mode: ingress
+        target: 6379
+        published: "6379"
+        protocol: tcp
+    restart: unless-stopped
+    volumes:
+      - type: volume
+        source: redis_data
+        target: /data
+        volume: {}
+      - type: bind
+        source: /home/majid/Workspace/saas_platform/infrastructure/configs/redis/redis.conf
+        target: /usr/local/etc/redis/redis.conf
+        read_only: true
+        bind: {}
+  redis-insight:
+    container_name: redis-insight
+    image: redis/redisinsight:latest
+    labels:
+      traefik.enable: "true"
+      traefik.http.routers.redisinsight.entrypoints: web
+      traefik.http.routers.redisinsight.rule: Host(`redis.localhost`)
+      traefik.http.services.redisinsight.loadbalancer.server.port: "5540"
+    networks:
+      saas-platform: null
+    restart: unless-stopped
+  traefik:
+    command:
+      - --api.insecure=true
+      - --providers.docker=true
+      - --entrypoints.web.address=:80
+    container_name: traefik
+    image: traefik:v3.7
+    networks:
+      saas-platform: null
+    ports:
+      - mode: ingress
+        target: 80
+        published: "80"
+        protocol: tcp
+      - mode: ingress
+        target: 8080
+        published: "8081"
+        protocol: tcp
+    restart: unless-stopped
+    volumes:
+      - type: bind
+        source: /var/run/docker.sock
+        target: /var/run/docker.sock
+        bind: {}
+  zitadel:
+    command:
+      - start
+      - --masterkey
+      - S5cRf4vlnU/fMvQVKMeKaUrWJ1enGq9k
+      - --tlsMode
+      - disabled
+    container_name: zitadel
+    environment:
+      ZITADEL_DATABASE_POSTGRES_DATABASE: zitadel
+      ZITADEL_DATABASE_POSTGRES_HOST: postgres
+      ZITADEL_DATABASE_POSTGRES_PORT: "5432"
+      ZITADEL_DATABASE_POSTGRES_USER_PASSWORD: auth_admin
+      ZITADEL_DATABASE_POSTGRES_USER_SSL_MODE: disable
+      ZITADEL_DATABASE_POSTGRES_USER_USERNAME: auth_admin
+      ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_BASEURI: http://zitadel.localhost/ui/v2/login
+      ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_REQUIRED: "true"
+      ZITADEL_EXTERNALDOMAIN: zitadel.localhost
+      ZITADEL_EXTERNALPORT: "80"
+      ZITADEL_EXTERNALSECURE: "false"
+      ZITADEL_TLS_ENABLED: "false"
+    healthcheck:
+      test:
+        - CMD
+        - /app/zitadel
+        - ready
+      timeout: 5s
+      interval: 5s
+      retries: 10
+      start_period: 10s
+    image: ghcr.io/zitadel/zitadel:latest
+    labels:
+      traefik.docker.network: saas-platform
+      traefik.enable: "true"
+      traefik.http.routers.zitadel.entrypoints: web
+      traefik.http.routers.zitadel.priority: "1"
+      traefik.http.routers.zitadel.rule: Host(`zitadel.localhost`) && !PathPrefix(`/ui/v2/login`)
+      traefik.http.services.zitadel.loadbalancer.server.port: "8080"
+      traefik.http.services.zitadel.loadbalancer.server.scheme: h2c
+    networks:
+      saas-platform: null
+    restart: unless-stopped
+    volumes:
+      - type: volume
+        source: zitadel_data
+        target: /zitadel-data
+        volume: {}
+  zitadel-login:
+    container_name: zitadel-login
+    depends_on:
+      zitadel:
+        condition: service_healthy
+        required: true
+    environment:
+      CUSTOM_REQUEST_HEADERS: 'Host: zitadel.localhost'
+      NEXT_PUBLIC_BASE_PATH: /ui/v2/login
+      ZITADEL_API_URL: http://zitadel:8080
+      ZITADEL_SERVICE_USER_TOKEN_FILE: /zitadel-data/login-client.pat
+    image: ghcr.io/zitadel/zitadel-login:latest
+    labels:
+      traefik.docker.network: saas-platform
+      traefik.enable: "true"
+      traefik.http.routers.zitadel-login.entrypoints: web
+      traefik.http.routers.zitadel-login.priority: "10"
+      traefik.http.routers.zitadel-login.rule: Host(`zitadel.localhost`) && PathPrefix(`/ui/v2/login`)
+      traefik.http.services.zitadel-login.loadbalancer.server.port: "3000"
+    networks:
+      saas-platform: null
+    restart: unless-stopped
+    volumes:
+      - type: volume
+        source: zitadel_data
+        target: /zitadel-data
+        read_only: true
+        volume: {}
+networks:
+  saas-platform:
+    name: saas-platform
+volumes:
+  grafana_data:
+    name: saas-platform_grafana_data
+  minio_data:
+    name: saas-platform_minio_data
+  postgres_data:
+    name: saas-platform_postgres_data
+  prometheus_data:
+    name: saas-platform_prometheus_data
+  rabbitmq_data:
+    name: saas-platform_rabbitmq_data
+  redis_data:
+    name: saas-platform_redis_data
+  zitadel_data:
+    name: saas-platform_zitadel_data

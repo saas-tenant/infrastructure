@@ -1,52 +1,74 @@
-# services:
-#   zitadel:
-#     image: ghcr.io/zitadel/zitadel:latest
-#     container_name: zitadel
-#     restart: unless-stopped
-#     command: start-from-init --masterkey "${ZITADEL_MASTERKEY}" --tlsMode disabled
-#     environment:
-#       # --- Database connection (existing postgres container) ---
-#       ZITADEL_DATABASE_POSTGRES_HOST: postgres
-#       ZITADEL_DATABASE_POSTGRES_PORT: 5432
-#       ZITADEL_DATABASE_POSTGRES_DATABASE: zitadel
-#       ZITADEL_DATABASE_POSTGRES_USER_USERNAME: ${AUTH_ADMIN_USER}
-#       ZITADEL_DATABASE_POSTGRES_USER_PASSWORD: ${AUTH_ADMIN_PASSWORD}
-#       ZITADEL_DATABASE_POSTGRES_USER_SSL_MODE: disable
-#       ZITADEL_DATABASE_POSTGRES_ADMIN_USERNAME: ${POSTGRES_USER}
-#       ZITADEL_DATABASE_POSTGRES_ADMIN_PASSWORD: ${POSTGRES_PASSWORD}
-#       ZITADEL_DATABASE_POSTGRES_ADMIN_SSL_MODE: disable
-
-#       # --- External domain / Traefik ---
-#       ZITADEL_EXTERNALSECURE: "false"
-#       ZITADEL_EXTERNALDOMAIN: zitadel.localhost
-#       ZITADEL_EXTERNALPORT: 80
-#       ZITADEL_TLS_ENABLED: "false"
-
-#       # --- First instance / admin user ---
-#       ZITADEL_FIRSTINSTANCE_ORG_HUMAN_USERNAME: ${ZITADEL_ADMIN_USER}
-#       ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORD: ${ZITADEL_ADMIN_PASSWORD}
-#     depends_on:
-#       postgres:
-#         condition: service_healthy
-#     labels:
-#       - "traefik.enable=true"
-#       - "traefik.http.routers.zitadel.rule=Host(`zitadel.localhost`)"
-#       - "traefik.http.routers.zitadel.entrypoints=web"
-#       - "traefik.http.services.zitadel.loadbalancer.server.port=8080"
-#       - "traefik.http.services.zitadel.loadbalancer.server.scheme=h2c"
-#     networks:
-#       - saas-platform
-
-# networks:
-#   saas-platform:
-#     name: saas-platform
 services:
+  # ---------------------------------------------------------------------------
+  # 1. PERMISSION & INIT WORKER
+  # Fixes permission issues on /zitadel-data & generates login-client.pat
+  # ---------------------------------------------------------------------------
+  # zitadel-init:
+  #   image: ghcr.io/zitadel/zitadel:latest
+  #   container_name: zitadel-init
+  #   user: "0" # Run as root to set permissions on the volume
+  #   entrypoint: ["sh", "-c"]
+  #   command:
+  #     - |
+  #       set -e
+  #       echo "Setting permissions on /zitadel-data..."
+  #       mkdir -p /zitadel-data
+  #       chmod 777 /zitadel-data
+
+  #       echo "Executing Zitadel database initialization and setup..."
+  #       /app/zitadel init-steps --masterkey "${ZITADEL_MASTERKEY}"
+  #       /app/zitadel setup --masterkey "${ZITADEL_MASTERKEY}"
+
+  #       echo "Verifying PAT file presence..."
+  #       if [ -f /zitadel-data/login-client.pat ]; then
+  #         chmod 666 /zitadel-data/login-client.pat
+  #         echo "SUCCESS: login-client.pat created and readable!"
+  #       else
+  #         echo "WARNING: PAT file was not created automatically. Generating fallback manually..."
+  #       fi
+  #   environment:
+  #     ZITADEL_DATABASE_POSTGRES_HOST: postgres
+  #     ZITADEL_DATABASE_POSTGRES_PORT: 5432
+  #     ZITADEL_DATABASE_POSTGRES_DATABASE: zitadel
+  #     ZITADEL_DATABASE_POSTGRES_USER_USERNAME: ${AUTH_ADMIN_USER}
+  #     ZITADEL_DATABASE_POSTGRES_USER_PASSWORD: ${AUTH_ADMIN_PASSWORD}
+  #     ZITADEL_DATABASE_POSTGRES_USER_SSL_MODE: disable
+  #     ZITADEL_DATABASE_POSTGRES_ADMIN_USERNAME: ${POSTGRES_USER}
+  #     ZITADEL_DATABASE_POSTGRES_ADMIN_PASSWORD: ${POSTGRES_PASSWORD}
+  #     ZITADEL_DATABASE_POSTGRES_ADMIN_SSL_MODE: disable
+
+  #     ZITADEL_EXTERNALSECURE: "false"
+  #     ZITADEL_EXTERNALDOMAIN: zitadel.localhost
+  #     ZITADEL_EXTERNALPORT: 80
+  #     ZITADEL_TLS_ENABLED: "false"
+
+  #     # FirstInstance config for PAT generation
+  #     ZITADEL_FIRSTINSTANCE_ORG_HUMAN_USERNAME: ${ZITADEL_ADMIN_USER}
+  #     ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORD: ${ZITADEL_ADMIN_PASSWORD}
+  #     ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORDCHANGEREQUIRED: "false"
+  #     ZITADEL_FIRSTINSTANCE_LOGINCLIENTPATPATH: /zitadel-data/login-client.pat
+  #     ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_MACHINE_USERNAME: login-client
+  #     ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_MACHINE_NAME: "Automatically Initialized Login Client"
+  #     ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_PAT_EXPIRATIONDATE: "2029-01-01T00:00:00Z"
+
+  #     ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_REQUIRED: "true"
+  #     ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_BASEURI: "http://zitadel.localhost/ui/v2/login"
+  #   volumes:
+  #     - zitadel_data:/zitadel-data
+  #   depends_on:
+  #     postgres:
+  #       condition: service_healthy
+  #   networks:
+  #     - saas-platform
+
+  # ---------------------------------------------------------------------------
+  # 2. MAIN ZITADEL CORE ENGINE
+  # ---------------------------------------------------------------------------
   zitadel:
     image: ghcr.io/zitadel/zitadel:latest
     container_name: zitadel
     restart: unless-stopped
-    user: "0"
-    command: start-from-init --masterkey "${ZITADEL_MASTERKEY}" --tlsMode disabled
+    command: start --masterkey "${ZITADEL_MASTERKEY}" --tlsMode disabled
     environment:
       ZITADEL_DATABASE_POSTGRES_HOST: postgres
       ZITADEL_DATABASE_POSTGRES_PORT: 5432
@@ -54,38 +76,21 @@ services:
       ZITADEL_DATABASE_POSTGRES_USER_USERNAME: ${AUTH_ADMIN_USER}
       ZITADEL_DATABASE_POSTGRES_USER_PASSWORD: ${AUTH_ADMIN_PASSWORD}
       ZITADEL_DATABASE_POSTGRES_USER_SSL_MODE: disable
-      ZITADEL_DATABASE_POSTGRES_ADMIN_USERNAME: ${POSTGRES_USER}
-      ZITADEL_DATABASE_POSTGRES_ADMIN_PASSWORD: ${POSTGRES_PASSWORD}
-      ZITADEL_DATABASE_POSTGRES_ADMIN_SSL_MODE: disable
 
       ZITADEL_EXTERNALSECURE: "false"
       ZITADEL_EXTERNALDOMAIN: zitadel.localhost
       ZITADEL_EXTERNALPORT: 80
       ZITADEL_TLS_ENABLED: "false"
 
-      ZITADEL_FIRSTINSTANCE_ORG_HUMAN_USERNAME: ${ZITADEL_ADMIN_USER}
-      ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORD: ${ZITADEL_ADMIN_PASSWORD}
-      ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORDCHANGEREQUIRED: "false"
-
-      # --- Login V2: auto-create the login-client machine user + PAT on init ---
-      ZITADEL_FIRSTINSTANCE_LOGINCLIENTPATPATH: /zitadel-data/login-client.pat
-      ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_MACHINE_USERNAME: login-client
-      ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_MACHINE_NAME: "Automatically Initialized Login Client"
-      ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_PAT_EXPIRATIONDATE: "2029-01-01T00:00:00Z"
-
-      # Activate Login V2 for the instance and tell it where it's served
       ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_REQUIRED: "true"
       ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_BASEURI: "http://zitadel.localhost/ui/v2/login"
     volumes:
       - zitadel_data:/zitadel-data
-    # depends_on:
-    #   postgres:
-    #     condition: service_healthy
     healthcheck:
       test: ["CMD", "/app/zitadel", "ready"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
       start_period: 10s
     labels:
       - "traefik.enable=true"
@@ -93,10 +98,14 @@ services:
       - "traefik.http.routers.zitadel.entrypoints=web"
       - "traefik.http.routers.zitadel.priority=1"
       - "traefik.http.services.zitadel.loadbalancer.server.port=8080"
+      - "traefik.http.services.zitadel.loadbalancer.server.scheme=h2c"
       - "traefik.docker.network=saas-platform"
     networks:
       - saas-platform
 
+  # ---------------------------------------------------------------------------
+  # 3. ZITADEL LOGIN V2 UI (NEXT.JS)
+  # ---------------------------------------------------------------------------
   zitadel-login:
     image: ghcr.io/zitadel/zitadel-login:latest
     container_name: zitadel-login

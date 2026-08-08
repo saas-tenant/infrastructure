@@ -1,8 +1,8 @@
 
 ROOT := $(CURDIR)
-
-COMPOSE=docker compose \
-	-f $(ROOT)/compose.yml
+COMPOSE := docker compose --project-directory $(ROOT) -f $(ROOT)/compose.yml
+# COMPOSE=docker compose \
+# 	-f $(ROOT)/compose.yml
 # 	--env-file $(ROOT)/.env \
 
 up:
