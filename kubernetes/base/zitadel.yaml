@@ -14,6 +14,10 @@ stringData:
   AUTH_ADMIN_USER: postgres
   AUTH_ADMIN_PASSWORD: postgres
 
+  ZITADEL_ADMIN_USER: zitadel-admin
+  # zitadel-admin@zitadel.console.local
+  ZITADEL_ADMIN_PASSWORD: NewSecurePassword123$
+
 ---
 # -----------------------------------------------------------------------------
 # Zitadel core
@@ -111,6 +115,19 @@ spec:
               value: "Automatically Initialized IAM_LOGIN_CLIENT"
             - name: ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_PAT_EXPIRATIONDATE
               value: "2029-01-01T00:00:00Z"
+              # ------------------ admin password is set via zitadel-secret, see above ------------------
+            - name: ZITADEL_FIRSTINSTANCE_ORG_HUMAN_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: ZITADEL_ADMIN_USER
+            - name: ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: ZITADEL_ADMIN_PASSWORD
+            - name: ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORDCHANGEREQUIRED
+              value: "false"
           volumeMounts:
             - name: data
               mountPath: /zitadel-data
@@ -174,6 +191,18 @@ spec:
               value: "Automatically Initialized IAM_LOGIN_CLIENT"
             - name: ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_PAT_EXPIRATIONDATE
               value: "2029-01-01T00:00:00Z"
+            - name: ZITADEL_FIRSTINSTANCE_ORG_HUMAN_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: ZITADEL_ADMIN_USER
+            - name: ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: ZITADEL_ADMIN_PASSWORD
+            - name: ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORDCHANGEREQUIRED
+              value: "false"
           volumeMounts:
             - name: data
               mountPath: /zitadel-data
