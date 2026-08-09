@@ -3,10 +3,10 @@ kind: Ingress
 metadata:
   name: saas-ingress
   namespace: saas
-
+  annotations:
+    traefik.ingress.kubernetes.io/service.serversscheme: http
 spec:
-  ingressClassName: nginx
-
+  ingressClassName: traefik
   rules:
     - host: api.local
 
