@@ -15,7 +15,7 @@ resources:
   - minio.yaml
 
   - zitadel.yaml
-  - zitadel-login.yaml
+  # - zitadel-login.yaml
 
   # - auth-service.yaml
   # - api-gateway.yaml

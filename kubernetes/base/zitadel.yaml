@@ -1,3 +1,8 @@
+# =============================================================================
+# Zitadel full stack: Postgres, Secret, PVC, Zitadel core, Zitadel Login v2
+# Namespace: saas
+# =============================================================================
+
 apiVersion: v1
 kind: Secret
 metadata:
@@ -10,6 +15,11 @@ stringData:
   AUTH_ADMIN_PASSWORD: postgres
 
 ---
+# -----------------------------------------------------------------------------
+# Zitadel core
+# (Assumes a "postgres" Service already exists in the saas namespace,
+#  reachable at postgres:5432 with credentials matching zitadel-secret.)
+# -----------------------------------------------------------------------------
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -45,8 +55,7 @@ spec:
           command:
             - /app/zitadel
           args:
-            - setup
-            - --masterkey=$(ZITADEL_MASTERKEY)
+            - init
           env:
             - name: ZITADEL_MASTERKEY
               valueFrom:
@@ -85,6 +94,89 @@ spec:
                   key: AUTH_ADMIN_PASSWORD
             - name: ZITADEL_DATABASE_POSTGRES_USER_SSL_MODE
               value: disable
+            - name: ZITADEL_EXTERNALSECURE
+              value: "false"
+            - name: ZITADEL_EXTERNALDOMAIN
+              value: console.local
+            - name: ZITADEL_EXTERNALPORT
+              value: "80"
+            - name: ZITADEL_TLS_ENABLED
+              value: "false"
+            # --- Bootstrap the login-client machine user + PAT on first setup ---
+            - name: ZITADEL_FIRSTINSTANCE_LOGINCLIENTPATPATH
+              value: /zitadel-data/login-client.pat
+            - name: ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_MACHINE_USERNAME
+              value: login-client
+            - name: ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_MACHINE_NAME
+              value: "Automatically Initialized IAM_LOGIN_CLIENT"
+            - name: ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_PAT_EXPIRATIONDATE
+              value: "2029-01-01T00:00:00Z"
+          volumeMounts:
+            - name: data
+              mountPath: /zitadel-data
+        - name: zitadel-setup
+          image: ghcr.io/zitadel/zitadel:v2.69.2
+          imagePullPolicy: IfNotPresent
+          command:
+            - /app/zitadel
+          args:
+            - setup
+            - --masterkey=$(ZITADEL_MASTERKEY)
+          env:
+            - name: ZITADEL_MASTERKEY
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: ZITADEL_MASTERKEY
+            - name: ZITADEL_DATABASE_POSTGRES_HOST
+              value: postgres
+            - name: ZITADEL_DATABASE_POSTGRES_PORT
+              value: "5432"
+            - name: ZITADEL_DATABASE_POSTGRES_DATABASE
+              value: zitadel
+            - name: ZITADEL_DATABASE_POSTGRES_ADMIN_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: AUTH_ADMIN_USER
+            - name: ZITADEL_DATABASE_POSTGRES_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: AUTH_ADMIN_PASSWORD
+            - name: ZITADEL_DATABASE_POSTGRES_ADMIN_SSL_MODE
+              value: disable
+            - name: ZITADEL_DATABASE_POSTGRES_USER_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: AUTH_ADMIN_USER
+            - name: ZITADEL_DATABASE_POSTGRES_USER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: AUTH_ADMIN_PASSWORD
+            - name: ZITADEL_DATABASE_POSTGRES_USER_SSL_MODE
+              value: disable
+            - name: ZITADEL_EXTERNALSECURE
+              value: "false"
+            - name: ZITADEL_EXTERNALDOMAIN
+              value: console.local
+            - name: ZITADEL_EXTERNALPORT
+              value: "80"
+            - name: ZITADEL_TLS_ENABLED
+              value: "false"
+            - name: ZITADEL_FIRSTINSTANCE_LOGINCLIENTPATPATH
+              value: /zitadel-data/login-client.pat
+            - name: ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_MACHINE_USERNAME
+              value: login-client
+            - name: ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_MACHINE_NAME
+              value: "Automatically Initialized IAM_LOGIN_CLIENT"
+            - name: ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_PAT_EXPIRATIONDATE
+              value: "2029-01-01T00:00:00Z"
+          volumeMounts:
+            - name: data
+              mountPath: /zitadel-data
       containers:
         - name: zitadel
           image: ghcr.io/zitadel/zitadel:v2.69.2
@@ -178,3 +270,76 @@ spec:
     - name: http
       port: 8080
       targetPort: 8080
+
+---
+# -----------------------------------------------------------------------------
+# Zitadel Login v2
+# -----------------------------------------------------------------------------
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zitadel-login
+  namespace: saas
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: zitadel-login
+  template:
+    metadata:
+      labels:
+        app: zitadel-login
+    spec:
+      initContainers:
+        - name: wait-for-login-client
+          image: busybox:1.36
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - |
+              until [ -f /zitadel-data/login-client.pat ]; do
+                echo "waiting for login-client.pat..."
+                sleep 5
+              done
+          volumeMounts:
+            - name: data
+              mountPath: /zitadel-data
+              readOnly: true
+      containers:
+        - name: login
+          image: ghcr.io/zitadel/zitadel-login:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
+          env:
+            - name: ZITADEL_API_URL
+              value: http://zitadel:8080
+            - name: ZITADEL_SERVICE_USER_TOKEN_FILE
+              value: /zitadel-data/login-client.pat
+            - name: NEXT_PUBLIC_BASE_PATH
+              value: /ui/v2/login
+            - name: CUSTOM_REQUEST_HEADERS
+              value: "Host: console.local"
+          volumeMounts:
+            - name: data
+              mountPath: /zitadel-data
+              readOnly: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: zitadel-data
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: zitadel-login
+  namespace: saas
+spec:
+  selector:
+    app: zitadel-login
+  ports:
+    - name: http
+      port: 3000
+      targetPort: 3000
