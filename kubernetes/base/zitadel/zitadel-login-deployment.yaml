@@ -1,0 +1,58 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zitadel-login
+  namespace: saas
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: zitadel-login
+  template:
+    metadata:
+      labels:
+        app: zitadel-login
+    spec:
+      initContainers:
+        - name: wait-for-login-client
+          image: busybox:1.36
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - |
+              until [ -f /zitadel-data/login-client.pat ]; do
+                echo "waiting for login-client.pat..."
+                sleep 5
+              done
+          volumeMounts:
+            - name: data
+              mountPath: /zitadel-data
+              readOnly: true
+      containers:
+        - name: login
+          image: ghcr.io/zitadel/zitadel-login:v4.13.1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
+          env:
+            - name: ZITADEL_API_URL
+              value: http://zitadel:8080
+            - name: ZITADEL_SERVICE_USER_TOKEN_FILE
+              value: /zitadel-data/login-client.pat
+            - name: NEXT_PUBLIC_BASE_PATH
+              value: /ui/v2/login
+            - name: CUSTOM_REQUEST_HEADERS
+              value: "Host:console.local"
+            - name: ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_REQUIRED
+              value: "true"
+            - name: ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_BASEURI
+              value: "http://console.local/ui/v2/login"
+          volumeMounts:
+            - name: data
+              mountPath: /zitadel-data
+              readOnly: true
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: zitadel-data

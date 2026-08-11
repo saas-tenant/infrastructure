@@ -1,0 +1,242 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zitadel
+  namespace: saas
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: zitadel
+  template:
+    metadata:
+      labels:
+        app: zitadel
+    spec:
+      initContainers:
+        - name: zitadel-init
+          image: ghcr.io/zitadel/zitadel:v2.69.2
+          imagePullPolicy: IfNotPresent
+          command:
+            - /app/zitadel
+          args:
+            - init
+          env:
+            - name: ZITADEL_MASTERKEY
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: ZITADEL_MASTERKEY
+            - name: ZITADEL_DATABASE_POSTGRES_HOST
+              value: postgres
+            - name: ZITADEL_DATABASE_POSTGRES_PORT
+              value: "5432"
+            - name: ZITADEL_DATABASE_POSTGRES_DATABASE
+              value: zitadel
+            - name: ZITADEL_DATABASE_POSTGRES_ADMIN_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: AUTH_ADMIN_USER
+            - name: ZITADEL_DATABASE_POSTGRES_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: AUTH_ADMIN_PASSWORD
+            - name: ZITADEL_DATABASE_POSTGRES_ADMIN_SSL_MODE
+              value: disable
+            - name: ZITADEL_DATABASE_POSTGRES_USER_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: AUTH_ADMIN_USER
+            - name: ZITADEL_DATABASE_POSTGRES_USER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: AUTH_ADMIN_PASSWORD
+            - name: ZITADEL_DATABASE_POSTGRES_USER_SSL_MODE
+              value: disable
+            - name: ZITADEL_EXTERNALSECURE
+              value: "false"
+            - name: ZITADEL_EXTERNALDOMAIN
+              value: console.local
+            - name: ZITADEL_EXTERNALPORT
+              value: "80"
+            - name: ZITADEL_TLS_ENABLED
+              value: "false"
+            - name: ZITADEL_FIRSTINSTANCE_LOGINCLIENTPATPATH
+              value: /zitadel-data/login-client.pat
+            - name: ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_MACHINE_USERNAME
+              value: login-client
+            - name: ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_MACHINE_NAME
+              value: "Automatically Initialized IAM_LOGIN_CLIENT"
+            - name: ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_PAT_EXPIRATIONDATE
+              value: "2029-01-01T00:00:00Z"
+            - name: ZITADEL_FIRSTINSTANCE_ORG_HUMAN_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: ZITADEL_ADMIN_USER
+            - name: ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: ZITADEL_ADMIN_PASSWORD
+            - name: ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORDCHANGEREQUIRED
+              value: "false"
+          volumeMounts:
+            - name: data
+              mountPath: /zitadel-data
+        - name: zitadel-setup
+          image: ghcr.io/zitadel/zitadel:v2.69.2
+          imagePullPolicy: IfNotPresent
+          command:
+            - /app/zitadel
+          args:
+            - setup
+            - --masterkey=$(ZITADEL_MASTERKEY)
+          env:
+            - name: ZITADEL_MASTERKEY
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: ZITADEL_MASTERKEY
+            - name: ZITADEL_DATABASE_POSTGRES_HOST
+              value: postgres
+            - name: ZITADEL_DATABASE_POSTGRES_PORT
+              value: "5432"
+            - name: ZITADEL_DATABASE_POSTGRES_DATABASE
+              value: zitadel
+            - name: ZITADEL_DATABASE_POSTGRES_ADMIN_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: AUTH_ADMIN_USER
+            - name: ZITADEL_DATABASE_POSTGRES_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: AUTH_ADMIN_PASSWORD
+            - name: ZITADEL_DATABASE_POSTGRES_ADMIN_SSL_MODE
+              value: disable
+            - name: ZITADEL_DATABASE_POSTGRES_USER_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: AUTH_ADMIN_USER
+            - name: ZITADEL_DATABASE_POSTGRES_USER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: AUTH_ADMIN_PASSWORD
+            - name: ZITADEL_DATABASE_POSTGRES_USER_SSL_MODE
+              value: disable
+            - name: ZITADEL_EXTERNALSECURE
+              value: "false"
+            - name: ZITADEL_EXTERNALDOMAIN
+              value: console.local
+            - name: ZITADEL_EXTERNALPORT
+              value: "80"
+            - name: ZITADEL_TLS_ENABLED
+              value: "false"
+            - name: ZITADEL_FIRSTINSTANCE_LOGINCLIENTPATPATH
+              value: /zitadel-data/login-client.pat
+            - name: ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_MACHINE_USERNAME
+              value: login-client
+            - name: ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_MACHINE_NAME
+              value: "Automatically Initialized IAM_LOGIN_CLIENT"
+            - name: ZITADEL_FIRSTINSTANCE_ORG_LOGINCLIENT_PAT_EXPIRATIONDATE
+              value: "2029-01-01T00:00:00Z"
+            - name: ZITADEL_FIRSTINSTANCE_ORG_HUMAN_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: ZITADEL_ADMIN_USER
+            - name: ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: ZITADEL_ADMIN_PASSWORD
+            - name: ZITADEL_FIRSTINSTANCE_ORG_HUMAN_PASSWORDCHANGEREQUIRED
+              value: "false"
+          volumeMounts:
+            - name: data
+              mountPath: /zitadel-data
+      containers:
+        - name: zitadel
+          image: ghcr.io/zitadel/zitadel:v2.69.2
+          imagePullPolicy: IfNotPresent
+          command:
+            - /app/zitadel
+          args:
+            - start
+            - --masterkey=$(ZITADEL_MASTERKEY)
+            - --tlsMode
+            - disabled
+          env:
+            - name: ZITADEL_PORT
+              value: "8080"
+            - name: ZITADEL_MASTERKEY
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: ZITADEL_MASTERKEY
+            - name: ZITADEL_DATABASE_POSTGRES_HOST
+              value: postgres
+            - name: ZITADEL_DATABASE_POSTGRES_PORT
+              value: "5432"
+            - name: ZITADEL_DATABASE_POSTGRES_DATABASE
+              value: zitadel
+            - name: ZITADEL_DATABASE_POSTGRES_ADMIN_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: AUTH_ADMIN_USER
+            - name: ZITADEL_DATABASE_POSTGRES_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: AUTH_ADMIN_PASSWORD
+            - name: ZITADEL_DATABASE_POSTGRES_ADMIN_SSL_MODE
+              value: disable
+            - name: ZITADEL_DATABASE_POSTGRES_USER_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: AUTH_ADMIN_USER
+            - name: ZITADEL_DATABASE_POSTGRES_USER_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: zitadel-secret
+                  key: AUTH_ADMIN_PASSWORD
+            - name: ZITADEL_DATABASE_POSTGRES_USER_SSL_MODE
+              value: disable
+            - name: ZITADEL_EXTERNALSECURE
+              value: "false"
+            - name: ZITADEL_EXTERNALDOMAIN
+              value: console.local
+            - name: ZITADEL_EXTERNALPORT
+              value: "80"
+            - name: ZITADEL_TLS_ENABLED
+              value: "false"
+            - name: ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_REQUIRED
+              value: "true"
+            - name: ZITADEL_DEFAULTINSTANCE_FEATURES_LOGINV2_BASEURI
+              value: http://console.local/ui/v2/login
+          volumeMounts:
+            - name: data
+              mountPath: /zitadel-data
+          readinessProbe:
+            exec:
+              command:
+                - /app/zitadel
+                - ready
+            initialDelaySeconds: 10
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 10
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: zitadel-data

@@ -9,15 +9,16 @@ resources:
   - configmap.yaml
   - secrets.yaml
 
+  # Core Databases & Services
   - postgres.yaml
   - redis.yaml
   - rabbitmq.yaml
   - minio.yaml
 
-  # - zitadel-secret.yaml
-  - zitadel.yaml
-  # - zitadel-login.yaml
+  # Identity & Access Management (Subfolder)
+  - zitadel
 
+  # Internal Microservices & Apps
   # - auth-service.yaml
   # - api-gateway.yaml
   # - frontend.yaml
