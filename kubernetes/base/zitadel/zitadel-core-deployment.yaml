@@ -15,7 +15,7 @@ spec:
     spec:
       initContainers:
         - name: zitadel-init
-          image: ghcr.io/zitadel/zitadel:v2.69.2
+          image: ghcr.io/zitadel/zitadel:v4.15.1
           imagePullPolicy: IfNotPresent
           command:
             - /app/zitadel
@@ -89,7 +89,7 @@ spec:
             - name: data
               mountPath: /zitadel-data
         - name: zitadel-setup
-          image: ghcr.io/zitadel/zitadel:v2.69.2
+          image: ghcr.io/zitadel/zitadel:v4.15.1
           imagePullPolicy: IfNotPresent
           command:
             - /app/zitadel
@@ -165,7 +165,7 @@ spec:
               mountPath: /zitadel-data
       containers:
         - name: zitadel
-          image: ghcr.io/zitadel/zitadel:v2.69.2
+          image: ghcr.io/zitadel/zitadel:v4.15.1
           imagePullPolicy: IfNotPresent
           command:
             - /app/zitadel
