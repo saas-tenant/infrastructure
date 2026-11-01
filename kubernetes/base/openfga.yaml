@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: openfga
+  namespace: saas
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: openfga
+  template:
+    metadata:
+      labels:
+        app: openfga
+    spec:
+      initContainers:
+        - name: openfga-migrate
+          image: ghcr.io/openfga/openfga:v1.18.3
+          args:
+            - migrate
+          env:
+            - name: OPENFGA_DATASTORE_ENGINE
+              value: postgres
+            - name: OPENFGA_DATASTORE_URI
+              value: postgres://postgres:postgres@postgres:5432/openfga?sslmode=disable
+      containers:
+        - name: openfga
+          image: ghcr.io/openfga/openfga:v1.18.3
+          imagePullPolicy: IfNotPresent
+          args:
+            - run
+          ports:
+            - name: http
+              containerPort: 8080
+            - name: grpc
+              containerPort: 8081
+            - name: playground
+              containerPort: 3000
+          env:
+            - name: OPENFGA_DATASTORE_ENGINE
+              value: postgres
+            - name: OPENFGA_DATASTORE_URI
+              value: postgres://postgres:postgres@postgres:5432/openfga?sslmode=disable
+
+            # Playground settings
+            - name: OPENFGA_PLAYGROUND_ENABLED
+              value: "true"
+            - name: OPENFGA_PLAYGROUND_ADDR
+              value: "0.0.0.0:3000"
+
+            # API URL overrides for Playground UI
+            - name: OPENFGA_PLAYGROUND_API_URL
+              value: "http://fga.local"
+            - name: OPENFGA_PLAYGROUND_WEB_API_URL
+              value: "http://fga.local"
+
+            # OpenFGA CORS settings
+            - name: OPENFGA_HTTP_CORS_ALLOWED_ORIGINS
+              value: "*"
+            - name: OPENFGA_HTTP_CORS_ALLOWED_HEADERS
+              value: "*"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: openfga
+  namespace: saas
+spec:
+  selector:
+    app: openfga
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+    - name: playground
+      port: 3000
+      targetPort: 3000
+    - name: grpc
+      port: 8081
+      targetPort: 8081

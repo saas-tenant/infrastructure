@@ -1,0 +1,95 @@
+{
+  "schema_version": "1.1",
+  "type_definitions": [
+    {
+      "type": "user"
+    },
+    {
+      "type": "tenant",
+      "relations": {
+        "owner": {
+          "this": {}
+        },
+        "admin": {
+          "this": {}
+        },
+        "member": {
+          "this": {}
+        },
+        "manage_tenant": {
+          "union": {
+            "child": [
+              {
+                "this": {
+                  "relation": "owner"
+                }
+              }
+            ]
+          }
+        },
+        "manage_users": {
+          "union": {
+            "child": [
+              {
+                "this": {
+                  "relation": "owner"
+                }
+              },
+              {
+                "this": {
+                  "relation": "admin"
+                }
+              }
+            ]
+          }
+        },
+        "view": {
+          "union": {
+            "child": [
+              {
+                "this": {
+                  "relation": "owner"
+                }
+              },
+              {
+                "this": {
+                  "relation": "admin"
+                }
+              },
+              {
+                "this": {
+                  "relation": "member"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "metadata": {
+        "relations": {
+          "owner": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          },
+          "admin": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          },
+          "member": {
+            "directly_related_user_types": [
+              {
+                "type": "user"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
