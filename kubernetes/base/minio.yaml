@@ -15,7 +15,8 @@ spec:
     spec:
       containers:
         - name: minio
-          image: minio/minio
+          image: pgsty/silo:RELEASE.2026-11-12T00-00-00Z
+          imagePullPolicy: IfNotPresent
           args:
             - server
             - /data
@@ -25,12 +26,12 @@ spec:
             - name: MINIO_BROWSER_REDIRECT_URL
               value: "http://storage.local"
             - name: MINIO_SERVER_URL
-              value: "http://storage.local:9000"
+              value: "http://minio.saas.svc.cluster.local:9000"
           envFrom:
             - secretRef:
                 name: minio-secret
           ports:
-            - containerPort: 9000
-              name: api
-            - containerPort: 9001
-              name: console
+            - name: api
+              containerPort: 9000
+            - name: console
+              containerPort: 9001
